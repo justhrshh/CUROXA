@@ -32,6 +32,10 @@ function getTrustedOrigins() {
   addCandidate(process.env.CORS_ORIGIN);
   addCandidate(process.env.RENDER_EXTERNAL_URL);
   addCandidate(process.env.DEPLOYED_URL);
+  addCandidate('https://clinic.quroxahealthcare.com');
+  addCandidate('https://quroxahealthcare.com');
+  addCandidate('https://www.quroxahealthcare.com');
+  addCandidate('https://patient.quroxahealthcare.com');
 
   if (process.env.DOMAIN && typeof process.env.DOMAIN === 'string' && process.env.DOMAIN.trim()) {
     const d = process.env.DOMAIN.trim().replace(/\/+$/, '');

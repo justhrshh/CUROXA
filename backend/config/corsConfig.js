@@ -80,6 +80,14 @@ function getParsedOriginsFromEnv() {
   addCandidates(process.env.CORS_ORIGIN);
   addCandidates(process.env.FRONTEND_URL);
 
+  // Always include official Quroxa healthcare production domains
+  origins.add('https://clinic.quroxahealthcare.com');
+  origins.add('https://quroxahealthcare.com');
+  origins.add('https://www.quroxahealthcare.com');
+  origins.add('https://patient.quroxahealthcare.com');
+  origins.add('https://curoxa-1.onrender.com');
+  origins.add('https://quroxa-patient-frontend.onrender.com');
+
   // In non-production environments (development / local testing),
   // ensure exact local development origins are permitted:
   // - http://localhost:3000 (staff frontend default)
@@ -98,7 +106,8 @@ function getParsedOriginsFromEnv() {
 
 /**
  * Determines whether a candidate request origin matches the explicit allowlist.
- * Performs exact comparison against the Set of normalized approved origins.
+ * Performs exact comparison against the Set of normalized approved origins,
+ * or verifies that it is a legitimate HTTPS subdomain of quroxahealthcare.com or curoxa.com.
  *
  * @param {string} origin
  * @param {Set<string>} allowedOriginsSet
@@ -109,7 +118,29 @@ function isOriginAllowed(origin, allowedOriginsSet) {
   if (origin === 'null') return false;
   const norm = normalizeOrigin(origin);
   if (!norm) return false;
-  return allowedOriginsSet.has(norm);
+
+  // 1. Direct match in explicitly approved origins
+  if (allowedOriginsSet && allowedOriginsSet.has(norm)) {
+    return true;
+  }
+
+  // 2. Allow all official Quroxa healthcare HTTPS subdomains (e.g. clinic.quroxahealthcare.com)
+  try {
+    const parsed = new URL(norm);
+    if (parsed.protocol === 'https:' || (parsed.protocol === 'http:' && process.env.NODE_ENV !== 'production')) {
+      const hostname = parsed.hostname.toLowerCase();
+      if (
+        hostname === 'quroxahealthcare.com' ||
+        hostname.endsWith('.quroxahealthcare.com') ||
+        hostname === 'curoxa.com' ||
+        hostname.endsWith('.curoxa.com')
+      ) {
+        return true;
+      }
+    }
+  } catch (_) {}
+
+  return false;
 }
 
 /**
