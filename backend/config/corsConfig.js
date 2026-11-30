@@ -79,8 +79,11 @@ function getParsedOriginsFromEnv() {
   addCandidates(process.env.PATIENT_FRONTEND_URL);
   addCandidates(process.env.CORS_ORIGIN);
   addCandidates(process.env.FRONTEND_URL);
+  addCandidates(process.env.CLIENT_URL);
+  addCandidates(process.env.APP_URL);
+  addCandidates(process.env.PUBLIC_APP_URL);
 
-  // Always include official Quroxa healthcare production domains
+  // Always include official Quroxa healthcare production domains by default
   origins.add('https://clinic.quroxahealthcare.com');
   origins.add('https://quroxahealthcare.com');
   origins.add('https://www.quroxahealthcare.com');
@@ -136,6 +139,29 @@ function isOriginAllowed(origin, allowedOriginsSet) {
         hostname.endsWith('.curoxa.com')
       ) {
         return true;
+      }
+
+      // Check against any wildcard entries in env vars (e.g. *.myhospital.com or https://*.myhospital.com)
+      const rawEnv = [
+        process.env.CORS_ORIGIN,
+        process.env.STAFF_FRONTEND_URL,
+        process.env.PATIENT_FRONTEND_URL,
+        process.env.FRONTEND_URL,
+        process.env.CLIENT_URL,
+        process.env.APP_URL
+      ].filter(Boolean).join(',');
+
+      if (rawEnv.includes('*')) {
+        const patterns = rawEnv.split(',').map(s => s.trim().toLowerCase());
+        for (const pat of patterns) {
+          const cleanPat = pat.replace(/^https?:\/\//, '').replace(/\/+$/, '');
+          if (cleanPat.startsWith('*.')) {
+            const rootDomain = cleanPat.slice(2);
+            if (hostname === rootDomain || hostname.endsWith('.' + rootDomain)) {
+              return true;
+            }
+          }
+        }
       }
     }
   } catch (_) {}
